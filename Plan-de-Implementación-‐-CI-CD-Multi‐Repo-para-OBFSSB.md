@@ -1,34 +1,30 @@
 Este plan detalla la creación de un pipeline de CI/CD automatizado a través de los nuevos repositorios de GitHub para el proyecto **OBFSSB** (Digital Onboarding & Banking Framework). El objetivo es permitir un despliegue sin fricciones desde el push de código hasta el entorno de Pre-QA.
 
-## Revisión del Usuario Requerida
-
 > [!IMPORTANT]
-> Para implementar esto, deberá configurar los siguientes **GitHub Actions Secrets** en su organización o repositorios individuales:
+> Para implementar se debe configurar los siguientes **GitHub Actions Secrets** en su organización o repositorios individuales:
 > - `GHCR_PAT`: Un Token de Acceso Personal (PAT) con permisos `repo`, `write:packages` y `workflow`.
 > - `SSH_HOST`: La IP o nombre de host de su servidor de Pre-QA.
 > - `SSH_USER`: El nombre de usuario para el acceso SSH (ej. `ubuntu` o `root`).
 > - `SSH_PRIVATE_KEY`: La clave privada RSA/Ed25519 para la autenticación.
 
-## Cambios Propuestos
-
-### 1. [NUEVO] obf-shared-lib (`.github/workflows/publish-lib.yml`)
+### 1. obf-shared-lib (`.github/workflows/publish-lib.yml`)
 Compila y publica las librerías Java comunes en GitHub Packages (Maven) bajo el namespace `obfssb`.
 
-### 2. [NUEVO] obf-backend-services (`.github/workflows/pipeline.yml`)
+### 2. obf-backend-services (`.github/workflows/pipeline.yml`)
 - Configura JDK 21.
 - Se autentica con GitHub Packages para obtener `obf-shared-lib`.
 - Construye imágenes Docker para los microservicios: `bff-onboarding`, `ms-document`, `ms-identity`, `ms-account`, `ms-risk`, `ms-admin`.
 - Sube las imágenes al GitHub Container Registry (GHCR) como `ghcr.io/sifv3-org/obfssb-*`.
 - Dispara un `repository_dispatch` hacia `obf-core-infra`.
 
-### 3. [NUEVO] obf-frontend-apps (`.github/workflows/pipeline.yml`)
+### 3. obf-frontend-apps (`.github/workflows/pipeline.yml`)
 - Configura Node 20.
 - Compila los assets de producción de Angular para: `onboarding-web` y `backoffice-web`.
 - Los empaqueta en imágenes Docker de NGINX.
 - Sube las imágenes a GHCR.
 - Dispara un `repository_dispatch` hacia `obf-core-infra`.
 
-### 4. [NUEVO] obf-core-infra (`.github/workflows/deploy.yml`)
+### 4. obf-core-infra (`.github/workflows/deploy.yml`)
 - Escucha el evento `deploy-preqa`.
 - Utiliza `appleboy/ssh-action` para conectarse al servidor.
 - Ejecuta `deploy-atomic.sh` corregido para reflejar el nuevo nombre **OBFSSB**.
