@@ -112,6 +112,6 @@ Después de cada despliegue automático, el desarrollador puede verificar el est
 Si una nueva versión es inestable, se puede realizar un rollback manual ejecutando el workflow de `obf-core-infra` seleccionando manualmente el tag/imagen de la versión anterior estable.
 
 ---
-> **Documento generado por Antigravity AI para el proyecto OBFSSB.**  
+> **Documento generado para el proyecto OBFSSB.**  
 > **Versión:** 1.0.0  
 > **Fecha:** 2026-04-09
