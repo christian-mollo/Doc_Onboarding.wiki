@@ -32,9 +32,9 @@ Es una herramienta diseñada por Google para construir imágenes Docker dentro d
 
 ---
 
-## 3. Diagrama de Funcionamiento
+## 3. Diagrama de Flujo de Ciclo Completo (Build & Deploy)
 
-El siguiente diagrama ilustra cómo Woodpecker gestiona la construcción sin comprometer la seguridad del servidor Rocku Linux.
+El siguiente diagrama ilustra el flujo integral: desde que el código es enviado, pasando por la construcción segura en espacio de usuario, hasta el despliegue atómico donde la UI/UX queda disponible para el usuario final.
 
 ```mermaid
 sequenceDiagram
@@ -43,23 +43,44 @@ sequenceDiagram
     participant WP as Woodpecker CI
     participant KN as Contenedor Kaniko
     participant GHCR as GitHub Container Registry
+    participant SRV as Servidor Pre-QA (106)
+    participant UX as Usuario Final (UI/UX)
 
-    Dev->>GH: Git Push (Código)
+    Dev->>GH: Git Push (Código Frontend/Backend)
     GH-->>WP: Webhook Trigger
-    Note over WP: Orquesta el Pipeline
+    
+    rect rgb(200, 230, 255)
+    Note over WP, KN: Fase de Construcción Segura
     WP->>KN: Instancia Contenedor Kaniko
-    Note over KN: Ejecuta en Espacio de Usuario
-    Note over KN: SIN socket /var/run/docker.sock
-    KN->>KN: Extrae Sistema de Archivos
-    KN->>KN: Ejecuta Dockerfile (Snapshotting)
-    KN->>KN: Comprime Capas
+    KN->>KN: Build Context (Sin Socket Docker)
     KN->>GHCR: Push Imagen Final (HTTPS)
-    GHCR-->>Dev: Imagen Lista para Despliegue
+    end
+
+    rect rgb(215, 255, 215)
+    Note over WP, SRV: Fase de Despliegue Atómico
+    WP->>SRV: Comando SSH (deploy-atomic.sh)
+    SRV->>GHCR: Docker Pull (Nueva Imagen)
+    SRV->>SRV: Re-crear Contenedores (Compose)
+    SRV-->>WP: Despliegue Exitoso
+    end
+
+    UX->>SRV: Acceso vía Browser
+    SRV-->>UX: Renderizado de UI/UX (Angular)
 ```
 
 ---
 
-## 4. Por qué es mejor que Docker Hub
+## 4. El Ciclo de Vida de la UI/UX en OBFSSB
+
+Para que el usuario final vea los cambios en la interfaz, el sistema realiza tres pasos críticos post-construcción:
+
+1.  **Notificación de Infraestructura:** Una vez que Kaniko confirma que la imagen de la UI está en GHCR, el pipeline notifica al orquestador de infraestructura.
+2.  **Despliegue Atómico SSH:** El sistema se conecta al servidor Rocky Linux (`172.16.32.106`) y ejecuta un script de despliegue que asegura que no haya tiempo de inactividad mientras se actualiza el contenedor de Nginx.
+3.  **Entrega UX (Edge):** El servidor Nginx dentro del contenedor sirve los archivos estáticos de Angular 20, permitiendo que el usuario interactúe con la nueva funcionalidad de inmediato.
+
+---
+
+## 5. Por qué es mejor que Docker Hub
 
 1.  **Seguridad Bancaria (Zero Trust):** En una entidad financiera, no se permiten procesos con `root` en el sistema operativo real. Kaniko resuelve esto ejecutando todo el proceso de "build" como un proceso de usuario normal.
 2.  **Auditabilidad:** Woodpecker mantiene logs detallados de cada capa construida en nuestro propio servidor, permitiendo auditorías forenses sin depender de logs de terceros.
